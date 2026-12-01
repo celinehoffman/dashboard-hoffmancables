@@ -11,8 +11,8 @@ const store = {
 };
 
 const BRAND = '#7a1620';
-const CMP = '#9a9a9a';
-const INK3 = 'rgba(18,18,18,0.55)';
+const CMP = '#858585';
+const INK3 = 'rgba(18,18,18,0.62)';
 const GRID = 'rgba(18,18,18,0.07)';
 
 const state = {
@@ -196,6 +196,25 @@ function lineChart(id, metric, fmtVal, { reverse = false } = {}) {
   });
 }
 
+// Résumé en texte du graphique : lisible par un lecteur d'écran et par tous.
+function chartSummary(metric, fmtVal) {
+  const s = state.data.series;
+  const cur = (s.cur?.[metric] || []).map(Number);
+  const dates = s.cur?.dates || [];
+  if (!cur.length) return 'Aucune donnée sur la période.';
+  const total = cur.reduce((a, b) => a + (b || 0), 0);
+  let iMax = 0; cur.forEach((v, i) => { if (v > cur[iMax]) iMax = i; });
+  const cmp = (s[state.cmp]?.[metric] || []).map(Number);
+  const cmpTotal = cmp.reduce((a, b) => a + (b || 0), 0);
+  const label = (METRICS.find((m) => m[0] === metric) || [, metric])[1];
+  let txt = `${label} : ${fmtVal(total)} au total ${state.data.range.key === 'day' ? 'sur les 14 derniers jours' : 'sur la période'}, maximum le ${frDate(dates[iMax], { day: 'numeric', month: 'long' })} (${fmtVal(cur[iMax])}).`;
+  if (cmp.length && cmpTotal) {
+    const d = ((total - cmpTotal) / cmpTotal) * 100;
+    txt += ` ${d >= 0 ? 'Hausse' : 'Baisse'} de ${fmt.pct(Math.abs(d), 0)} par rapport à ${state.cmp === 'yoy' ? 'N-1' : 'la période précédente'}.`;
+  }
+  return txt;
+}
+
 function legendHtml() {
   const r = state.data.range;
   if (r.key === 'day') return `<span><i></i>14 derniers jours (point = ${frDate(r.cur.start)})</span>`;
@@ -214,6 +233,7 @@ function renderMainChart() {
   const [, , f] = METRICS.find((m) => m[0] === state.metric);
   $('#main-legend').innerHTML = legendHtml();
   lineChart('main-chart', state.metric, f);
+  $('#main-summary').textContent = chartSummary(state.metric, f);
 }
 
 /* ---------- Rendu ---------- */
@@ -270,6 +290,7 @@ function render() {
   $('#seo-kpis').innerHTML = ['gscClicks', 'gscImpressions', 'gscCtr', 'gscPosition'].map(tile).join('');
   $('#seo-legend').innerHTML = legendHtml();
   lineChart('seo-chart', 'clicks', fmt.int);
+  $('#seo-summary').textContent = chartSummary('clicks', fmt.int);
   table($('#opps'), [
     { h: 'Requête', v: (q) => esc(q.query) },
     { h: 'Pos.', r: 1, v: (q) => pos(q.position) },
@@ -403,7 +424,7 @@ function renderPaid() {
     document.querySelector(`.view[data-view="${id}"]`).innerHTML = `
       <section>
         <div class="tuned">
-          <div class="kicker">Stay tuned</div>
+          <div class="kicker">Bientôt</div>
           <h2>${p.name} arrive bientôt</h2>
           <p>Ce levier n'est pas encore activé chez Hoffman Cable. ${p.pitch}</p>
         </div>

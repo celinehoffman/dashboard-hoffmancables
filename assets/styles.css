@@ -6,7 +6,7 @@
   --soft: #f6f5f4;
   --ink: #121212;
   --ink-2: rgba(18, 18, 18, 0.75);
-  --ink-3: rgba(18, 18, 18, 0.55);
+  --ink-3: rgba(18, 18, 18, 0.62); /* 5,2:1 sur blanc (WCAG AA) ; avant 0.55 = 4,1:1 */
   --line: rgba(18, 18, 18, 0.12);
   --line-strong: rgba(18, 18, 18, 0.28);
   --brand: #7a1620;
@@ -17,7 +17,7 @@
   --bad-soft: #fbeceb;
   --warn: #9a5b00;
   --warn-soft: #fdf3e2;
-  --cmp: #9a9a9a;
+  --cmp: #858585; /* courbe de comparaison : 3,7:1 (WCAG 3:1 pour les graphiques) */
   --gutter: 32px;
 }
 
@@ -161,6 +161,7 @@ section { padding: 36px 0 8px; }
 .legend i.cmp { border-top: 2px dashed var(--cmp); }
 .chart-box { position: relative; height: 300px; }
 .chart-box.sm { height: 220px; }
+.chart-summary { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
 
 /* Entonnoir */
 .funnel { display: flex; flex-direction: column; gap: 12px; }

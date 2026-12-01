@@ -3,13 +3,15 @@
 import crypto from 'node:crypto';
 import { buildRange } from '../assets/periods.js';
 import { normalize } from '../assets/normalize.js';
-import { fetchGA4 } from './_lib/ga4.js';
+import { fetchGA4, fetchRealtime } from './_lib/ga4.js';
 import { fetchGSC } from './_lib/gsc.js';
 import { fetchShopify } from './_lib/shopify.js';
 import { configured } from './_lib/config.js';
 
-const cache = new Map(); // range -> { at, body }
-const TTL = 5 * 60 * 1000;
+// Sobriété : les chiffres s'arrêtent à hier, ils ne changent donc qu'une fois par jour.
+// On les garde en cache jusqu'au changement de jour (6 h max) ; seul le compteur temps réel est relu.
+const cache = new Map(); // période + dernier jour -> { at, body }
+const TTL = 6 * 60 * 60 * 1000;
 
 // Anti-force brute : 5 essais ratés par adresse IP et par 15 minutes, puis blocage.
 const failures = new Map(); // ip -> { count, until }
@@ -54,11 +56,16 @@ export default async function handler(req, res) {
   }
   failures.delete(ip);
 
-  const key = ['day', 'week', 'month'].includes(req.query.range) ? req.query.range : 'week';
+  const period = ['day', 'week', 'month'].includes(req.query.range) ? req.query.range : 'week';
+  const range = buildRange(period);
+  const key = `${period}:${range.cur.end}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL && req.query.fresh !== '1') return res.status(200).json(hit.body);
+  if (hit && Date.now() - hit.at < TTL && req.query.fresh !== '1') {
+    const on = configured();
+    const activeNow = on.ga4 ? await fetchRealtime().catch(() => hit.body.activeNow) : hit.body.activeNow;
+    return res.status(200).json({ ...hit.body, activeNow });
+  }
 
-  const range = buildRange(key);
   const on = configured();
   const run = (flag, fn) => (flag ? fn(range) : Promise.resolve(null));
   const [ga4, gsc, shopify] = await Promise.allSettled([

@@ -21,6 +21,13 @@ function rows(report, list = report.rows) {
   }));
 }
 
+// Visiteurs actifs (30 dernières minutes) : une seule petite requête.
+export async function fetchRealtime() {
+  const pid = process.env.GA4_PROPERTY_ID;
+  const r = await googlePost(`https://analyticsdata.googleapis.com/v1beta/properties/${pid}:runRealtimeReport`, { metrics: [{ name: 'activeUsers' }] });
+  return Number(r.rows?.[0]?.metricValues?.[0]?.value || 0);
+}
+
 export async function fetchGA4(range) {
   const pid = process.env.GA4_PROPERTY_ID;
   const base = `https://analyticsdata.googleapis.com/v1beta/properties/${pid}`;
