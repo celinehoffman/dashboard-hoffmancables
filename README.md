@@ -16,7 +16,7 @@ assets/
   insights.js         règles des insights automatiques
   periods.js          calcul des périodes (Europe/Paris, N-1 = 364 jours)
 api/                  fonctions serverless Vercel
-  data.js             GET /api/data?range=day|week|month (protégé par mot de passe, cache 5 min)
+  data.js             GET /api/data?range=day|week|month (protégé par mot de passe, cache jusqu'au changement de jour ; seul le temps réel est relu)
   status.js           GET /api/status (dit si les données réelles sont activées)
   _lib/               connecteurs ga4.js, gsc.js, shopify.js, google.js (auth compte de service)
 ```
